@@ -1,0 +1,266 @@
+ SYNTHETIC TRANSACTION FRAUD DEMO
+================================
+
+This guide explains the app from the beginning: what it is, how it works, how
+to run it, what each screen does, and what it cannot do.
+
+
+1. WHAT THIS APP IS
+-------------------
+
+This is a small learning demo. It uses a machine-learning model to estimate
+whether a card transaction looks like the fraud examples in the supplied
+synthetic dataset.
+
+The data is synthetic, which means it was generated to look like transaction
+data. It is not a real bank's customer or transaction history. The app is for
+learning and demonstration, not for making real banking decisions.
+
+The app does not ask for or use real card numbers. Card numbers, names,
+transaction IDs, street addresses, and similar identifiers are not model
+features. For uploads, the app reads only the columns needed to make the
+approved features below.
+
+
+2. FILES IN THIS FOLDER
+-----------------------
+
+fraudTrain.csv       Synthetic examples used to train the model.
+fraudTest.csv        Separate synthetic examples used to evaluate the model.
+train.py             Loads the data, trains the model, evaluates it, and saves it.
+features.py          Builds the same model inputs during training and app scoring.
+app.py               The Streamlit user interface and transaction scoring logic.
+fraud_pipeline.pkl   The saved, trained model. Created by running train.py.
+sample_queue.csv     A 500-row example upload for trying the Review queue.
+requirements.txt     The Python packages needed to run the project.
+README.md            Short installation and run instructions.
+
+
+3. WHAT THE MODEL LEARNS FROM
+-----------------------------
+
+For each transaction, the model uses these seven pieces of information:
+
+1. Transaction amount.
+2. Transaction category, such as grocery or travel.
+3. Hour of the day when the transaction happened.
+4. Day of the week when the transaction happened.
+5. Customer age.
+6. Population of the customer's city.
+7. Distance in kilometers between the customer and merchant locations.
+
+The distance is calculated from latitude and longitude using the haversine
+formula, which estimates distance over the Earth's surface. In the training
+files, age is calculated from the transaction date and date of birth. In the
+single-transaction form, age is entered directly.
+
+The category is converted into one-hot values so the model can work with
+category names. Other model inputs are numeric. Unknown categories in an
+uploaded file are allowed by the pipeline and do not crash the model.
+
+The model does not use a card number, customer's name, transaction number,
+street, city, job, or other identifying fields to decide its score.
+
+
+4. HOW TRAINING WORKS
+---------------------
+
+The model is a scikit-learn Pipeline. The Pipeline first prepares the category
+and numeric columns, then runs a Random Forest with 200 trees. The forest uses
+balanced class weights so the much smaller fraud group is not ignored.
+
+The training script reads fraudTrain.csv and keeps every fraud row. To keep
+training practical, it samples non-fraud rows and trains on up to 300,000 rows
+in total. The sample is repeatable because a fixed random seed is used.
+
+The script does not randomly split the training file. It evaluates the trained
+model on fraudTest.csv, which is the separate test file already supplied. It
+prints fraud precision, recall, F1, and a confusion matrix, then saves the
+complete preprocessing-and-model Pipeline as fraud_pipeline.pkl.
+
+The confusion matrix is printed as:
+
+    [[true non-fraud, false fraud alerts],
+     [missed fraud,   detected fraud]]
+
+Precision describes how often transactions called fraud were actually fraud
+in the test data. Recall describes how much of the test-set fraud was found.
+F1 combines precision and recall into one score. These are measurements on
+this synthetic test set, not a promise of future performance.
+
+
+5. INSTALL AND START THE APP
+----------------------------
+
+Use PowerShell or a VS Code terminal opened in this project folder. Python
+must be installed and available as the command "python".
+
+Install the packages (usually needed only once):
+
+    python -m pip install -r requirements.txt
+
+Train the model. This creates or replaces fraud_pipeline.pkl:
+
+    python train.py
+
+Start the web app:
+
+    streamlit run app.py
+
+Streamlit prints a local address. Open that address in your browser. The usual
+address is:
+
+    http://localhost:8501
+
+Keep the terminal running while you use the app. To stop the app, focus the
+terminal and press Ctrl+C.
+
+
+6. USING THE THREE TABS
+-----------------------
+
+CHECK TRANSACTION
+
+Enter an amount, choose a category, set the transaction date and time, and
+enter the customer's age, city population, and customer and merchant latitude
+and longitude. Select "Check risk". The app turns those values into the same
+features used for training and displays the model's fraud risk score from 0%
+to 100%.
+
+The sidebar controls the review and block thresholds. By default:
+
+    Below 30%: Approve
+    From 30% through 70%: Review
+    Above 70%: Block
+
+The app keeps the Block threshold above the Review threshold if the controls
+are moved into a conflicting order. A score exactly equal to a threshold is
+handled by the rules above: exactly 30% is Review, and exactly 70% is Review.
+Changing a threshold changes the displayed decision; it does not retrain the
+model or change its underlying risk score.
+
+REVIEW QUEUE
+
+Upload a CSV with the transaction fields used by the project. The supplied
+sample_queue.csv is ready to try. The app reads the required date/time,
+category, amount, city population, date of birth (or customer age), and
+location columns. Other columns are ignored.
+
+The app scores all uploaded rows. Transactions at or above the current Review
+threshold appear in the queue, sorted from highest risk to lowest. The table
+shows up to 50 rows per page. Use the page selector to see more results.
+
+For each visible row, choose Pending, Confirmed fraud, or False alarm in the
+Review decision column. Choices are kept in Streamlit's session state while
+that browser session is active. The Download decisions button exports all
+flagged rows, their scores, and their current decisions. Rows not yet reviewed
+are exported as Pending.
+
+Uploading a different CSV scores it as a new queue and clears the previous
+queue's decisions. Decisions are not saved to a database and may be lost when
+the browser session ends or the app is restarted. Download decisions before
+closing the session if you need to keep a copy.
+
+DASHBOARD
+
+The dashboard shows the number of scored transactions, how many meet the
+current Review threshold, a chart of flagged transactions by category, and a
+histogram of risk scores. Before another file is uploaded, it can use
+sample_queue.csv as demonstration data. After an upload, it shows that queue.
+Changing the Review threshold changes which rows count as flagged.
+
+
+7. CSV INPUT RULES
+------------------
+
+The upload must be a readable CSV and contain these columns:
+
+    trans_date_trans_time
+    category
+    amt
+    city_pop
+    lat
+    long
+    merch_lat
+    merch_long
+
+It must also contain:
+
+   dob             Date of birth, as in the supplied dataset.
+
+The single-transaction form asks for customer_age directly. Review queue CSV
+uploads currently use dob, as in the supplied dataset. Invalid dates, missing required values, and
+non-numeric amounts, population, or coordinates can stop scoring with an
+error. The app does not need cc_num, first name, last name, trans_num, street,
+or other identifiers. Do not upload real customer or payment information.
+
+
+8. LIMITATIONS AND SAFETY
+-------------------------
+
+1. The dataset is synthetic. A model trained on it may not behave like a model
+   trained on real bank transactions.
+2. A risk score is a model estimate, not proof that a transaction is fraud.
+   A low score can still be wrong, and a high score can be a false alarm.
+3. This demo has no bank connection, payment gateway, card validation,
+   authentication, user accounts, access controls, or production monitoring.
+4. Review decisions exist only in the current Streamlit session until
+   downloaded. There is no permanent review database or audit log.
+5. The charts and performance numbers describe the supplied synthetic data;
+   they do not establish fairness, legal compliance, security, or real-world
+   accuracy.
+6. The model uses a small set of fields. It does not check device, merchant
+   history, previous spending patterns, account takeover signals, or other
+   useful real-world evidence.
+7. The default thresholds are demonstration settings. They are not validated
+   banking rules. Changing them trades off how many transactions are approved,
+   reviewed, or blocked.
+8. The saved model file is a Python pickle. Load it only if it was created by
+   this project or another source you trust.
+
+Never use this demo to approve or reject real payments. Never upload real card
+numbers or real personal customer data.
+
+
+9. POSSIBLE FUTURE IMPROVEMENTS
+------------------------------
+
+If the project is extended, useful next steps could include:
+
+1. Add automated tests for feature calculations, CSV validation, thresholds,
+   and analyst decisions.
+2. Save reviews to a protected database with user identity, timestamps, and
+   an audit history.
+3. Add login and role-based access if multiple analysts use the tool.
+4. Add clearer upload validation, row-level error reports, and limits for very
+   large CSV files.
+5. Add model version information, monitoring, and a way to compare model
+   versions on approved evaluation data.
+6. Study false alerts and missed fraud with appropriate, legally approved
+   data and privacy protections before changing thresholds.
+7. Add explainability that describes which permitted features influenced an
+   individual score, with care not to present explanations as proof.
+8. Improve the interface for accessibility, keyboard use, and mobile screens.
+
+These are ideas only. They are not included in the current demo, and real
+financial use would require extensive security, privacy, fairness, regulatory,
+operational, and model validation work.
+
+
+10. WHEN SOMETHING GOES WRONG
+----------------------------
+
+If the app says the model file is missing, run:
+
+    python train.py
+
+If Python cannot find a package, run:
+
+    python -m pip install -r requirements.txt
+
+If the CSV cannot be scored, check that its required columns exist and that
+dates, age or birth date, amount, population, and coordinates contain valid
+values. Use sample_queue.csv to confirm that the app itself is working.
+
+This guide describes a local educational demo built around the supplied
+synthetic data. It is not a banking product or a fraud guarantee.

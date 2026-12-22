@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+
+# Large local datasets and generated artifacts are not tracked in Git.
+/fraudTrain.csv
+/fraudTest.csv
+/archive.zip
+/fraud_pipeline.pkl
