@@ -1,0 +1,11 @@
+{
+  "name": "transaction-risk-desk",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

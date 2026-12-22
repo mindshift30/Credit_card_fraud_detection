@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b2d">
+    <meta name="description" content="A synthetic-data transaction fraud scoring demo.">
+    <title>Transaction Risk Desk</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/config.js"></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Transaction Risk Desk home">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span><strong>Risk Desk</strong><small>FRAUD INTELLIGENCE</small></span>
+        </a>
+        <div class="side-label">WORKSPACE</div>
+        <nav class="tabs" aria-label="Workspace">
+          <button class="tab active" data-tab="check"><span class="nav-icon">◉</span>Check transaction</button>
+          <button class="tab" data-tab="queue"><span class="nav-icon">▤</span>Review queue</button>
+          <button class="tab" data-tab="dashboard"><span class="nav-icon">▥</span>Dashboard</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="model-status"><span class="status-dot"></span><span><strong>Model status</strong><small id="api-status">Connecting…</small></span></div>
+          <p>For synthetic data and educational use only.</p>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div><span class="eyebrow">RISK OPERATIONS</span><h1>Transaction Risk Desk</h1></div>
+          <div class="thresholds">
+            <label>Review from <span><b id="review-value">30</b>%</span><input id="review-threshold" type="range" min="0" max="99" value="30"></label>
+            <label>Block above <span><b id="block-value">70</b>%</span><input id="block-threshold" type="range" min="1" max="100" value="70"></label>
+          </div>
+        </header>
+
+        <div id="notice" class="notice hidden" role="status"></div>
+
+        <section class="panel active" id="panel-check">
+          <div class="section-heading"><div><span class="eyebrow">REAL-TIME SCREENING</span><h2>Check a transaction</h2><p>Estimate risk using the demo’s trained fraud model.</p></div><span class="pill"><span class="status-dot"></span> MODEL SCORING</span></div>
+          <form id="transaction-form" class="form-grid">
+            <label>Transaction amount <span class="input-wrap"><span>$</span><input name="amt" type="number" min="0" step="0.01" value="50" required></span></label>
+            <label>Merchant category <select name="category" id="category" required><option>Loading model categories…</option></select></label>
+            <label>Transaction date <input name="date" type="date" required></label>
+            <label>Transaction time <input name="time" type="time" value="12:00" required></label>
+            <label>Customer age <input name="customer_age" type="number" min="18" max="120" value="35" required></label>
+            <label>City population <input name="city_pop" type="number" min="0" step="1" value="50000" required></label>
+            <label>Customer latitude <input name="lat" type="number" min="-90" max="90" step="any" value="40.7128" required></label>
+            <label>Customer longitude <input name="long" type="number" min="-180" max="180" step="any" value="-74.006" required></label>
+            <label>Merchant latitude <input name="merch_lat" type="number" min="-90" max="90" step="any" value="40.7306" required></label>
+            <label>Merchant longitude <input name="merch_long" type="number" min="-180" max="180" step="any" value="-73.9352" required></label>
+            <div class="form-footer"><span class="muted">Only the model’s approved transaction features are sent for scoring.</span><button class="button primary" type="submit">Check risk <span aria-hidden="true">→</span></button></div>
+          </form>
+          <div id="single-result" class="result-card hidden" aria-live="polite"></div>
+        </section>
+
+        <section class="panel" id="panel-queue">
+          <div class="section-heading"><div><span class="eyebrow">ANALYST WORKSPACE</span><h2>Review queue</h2><p>Upload synthetic transaction data to score and triage.</p></div><button id="download" class="button secondary" disabled>↓ Download decisions</button></div>
+          <label class="upload" for="csv-file"><span class="upload-icon">↑</span><strong>Choose a CSV file</strong><span>or drag it here · up to 10 MB / 10,000 transactions</span><input id="csv-file" type="file" accept=".csv,text/csv"></label>
+          <div id="queue-summary" class="queue-summary hidden"></div>
+          <div id="queue-table-wrap" class="table-wrap hidden"></div>
+        </section>
+
+        <section class="panel" id="panel-dashboard">
+          <div class="section-heading"><div><span class="eyebrow">PORTFOLIO OVERVIEW</span><h2>Fraud overview</h2><p id="dashboard-source">Score the included synthetic sample or upload your own CSV.</p></div><button id="load-sample" class="button secondary">Load sample data</button></div>
+          <div id="dashboard-empty" class="empty-state"><span>▥</span><h3>No transactions scored yet</h3><p>Load the bundled sample or score a CSV in Review queue to see the overview.</p></div>
+          <div id="dashboard-content" class="hidden">
+            <div class="metric-grid"><article class="metric-card"><span>TOTAL TRANSACTIONS</span><strong id="metric-total">0</strong><small>Scored in this session</small></article><article class="metric-card"><span>FLAGGED FOR REVIEW</span><strong id="metric-flagged">0</strong><small>At or above the review threshold</small></article><article class="metric-card"><span>HIGH RISK</span><strong id="metric-high">0</strong><small>Above the block threshold</small></article></div>
+            <div class="chart-grid"><article class="chart-card"><h3>Flagged by category</h3><div id="category-chart" class="bar-chart"></div></article><article class="chart-card"><h3>Risk score distribution</h3><div id="risk-chart" class="histogram"></div><div class="axis-labels"><span>0%</span><span>50%</span><span>100%</span></div></article></div>
+          </div>
+        </section>
+        <footer class="disclaimer">Educational demo using synthetic data. Scores are estimates, not proof of fraud. Never use this app to approve or reject real payments.</footer>
+      </main>
+    </div>
+  </body>
+</html>

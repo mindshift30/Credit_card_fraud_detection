@@ -1,8 +1,8 @@
 __pycache__/
 *.py[cod]
+/dist/
 
-# Large local datasets and generated artifacts are not tracked in Git.
+# Large source datasets and archives are kept out of Git.
 /fraudTrain.csv
 /fraudTest.csv
 /archive.zip
-/fraud_pipeline.pkl

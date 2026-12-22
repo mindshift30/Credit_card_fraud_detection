@@ -4,6 +4,10 @@
 This guide explains the app from the beginning: what it is, how it works, how
 to run it, what each screen does, and what it cannot do.
 
+The hosted version uses the static Vercel frontend in `public/` and the FastAPI
+scoring service in `api/`. Deployment steps are in README.md. The Streamlit
+interface described below remains available for local use.
+
 
 1. WHAT THIS APP IS
 -------------------
@@ -34,6 +38,9 @@ fraud_pipeline.pkl   The saved, trained model. Created by running train.py.
 sample_queue.csv     A 500-row example upload for trying the Review queue.
 requirements.txt     The Python packages needed to run the project.
 README.md            Short installation and run instructions.
+api/                 FastAPI scoring service used by the Vercel frontend.
+public/              Static Vercel web interface.
+fraud_pipeline.pkl   Trained model used by both interfaces.
 
 
 3. WHAT THE MODEL LEARNS FROM
@@ -262,5 +269,5 @@ If the CSV cannot be scored, check that its required columns exist and that
 dates, age or birth date, amount, population, and coordinates contain valid
 values. Use sample_queue.csv to confirm that the app itself is working.
 
-This guide describes a local educational demo built around the supplied
-synthetic data. It is not a banking product or a fraud guarantee.
+This guide describes an educational demo built around synthetic data. It is
+not a banking product or a fraud guarantee.
